@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path');
 const E=require('../core/engine.js');
 const PET_SIZE={width:190,height:170};
 let petWindow,panelWindow,tray,state,savePath,restorePos,quitting=false,dragging=false,walking=false,direction=1,target=null,ignore=null;
-let stepTime=0,nextWalk=0,lastSave=0,lastGreet=0,wasIdle=false,effectUntil=0;
+let nextWalk=0,lastSave=0,lastGreet=0,wasIdle=false,effectUntil=0,diagnostic=false,petLoaded=false;
 const random=(a,b)=>a+Math.random()*(b-a);
 const safe=(w)=>w&&!w.isDestroyed();
 const filename=(name)=>path.join(__dirname,'..','ui',name);
@@ -16,9 +16,13 @@ function clampPosition(x,y){
  const a=activeBounds(x+PET_SIZE.width/2,y+PET_SIZE.height/2);
  return {x:Math.round(Math.min(Math.max(x,a.x),Math.max(a.x,a.x+a.width-PET_SIZE.width))),y:Math.round(Math.min(Math.max(y,a.y),Math.max(a.y,a.y+a.height-PET_SIZE.height)))};
 }
+function visiblePosition(display=screen.getDisplayNearestPoint(screen.getCursorScreenPoint())) {
+ const a=display.workArea;
+ return clampPosition(a.x+Math.round(a.width*.72)-PET_SIZE.width/2,a.y+a.height-PET_SIZE.height-48);
+}
 function initialPosition(){
  if(restorePos&&Number.isFinite(restorePos.x)&&Number.isFinite(restorePos.y))return clampPosition(restorePos.x,restorePos.y);
- const a=screen.getPrimaryDisplay().workArea;return {x:a.x+a.width-PET_SIZE.width-80,y:a.y+a.height-PET_SIZE.height};
+ return visiblePosition(screen.getPrimaryDisplay());
 }
 function readState(){
  savePath=path.join(app.getPath('userData'),'pet.json');
@@ -35,11 +39,60 @@ function save(){
 }
 const common={webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,spellcheck:false}};
 function secure(w){w.webContents.setWindowOpenHandler(()=>({action:'deny'}));w.webContents.on('will-navigate',e=>e.preventDefault());}
-function createPet(){
- petWindow=new BrowserWindow({...common,...PET_SIZE,...initialPosition(),transparent:true,frame:false,resizable:false,movable:true,alwaysOnTop:state.settings.alwaysOnTop,skipTaskbar:true,hasShadow:false,focusable:false,show:false,backgroundColor:'#00000000',title:'Ninho Pet'});
- secure(petWindow);petWindow.loadFile(filename('pet.html'));
- petWindow.once('ready-to-show',()=>{petWindow.showInactive();broadcast();send(petWindow,'motion',{walking,direction});if(state.settings.greet){setTimeout(()=>bubble('Oi! Que bom ver você.'),1100);}});
- petWindow.on('closed',()=>{petWindow=null;});
+function revealPet(w,reposition=false){
+ if(!safe(w)||w!==petWindow)return;
+ if(reposition){
+   const p=visiblePosition();
+   w.setPosition(p.x,p.y);
+   dragging=false;target=null;motion(false);nextWalk=Date.now()+5000;
+ }
+ w.setOpacity(1);
+ w.setAlwaysOnTop(diagnostic||state.settings.alwaysOnTop);
+ // showInactive keeps focus on the user's current app. Explicit user requests also
+ // raise the window even if Windows had placed it behind another application.
+ if(w.isMinimized())w.restore();
+ if(diagnostic){w.show();w.focus();}
+ else{w.showInactive();if(!w.isVisible())w.show();if(reposition)w.moveTop();}
+ ignore=null;
+ console.log('[Ninho Pet] janela do pet:',JSON.stringify({visible:w.isVisible(),bounds:w.getBounds(),diagnostic,loaded:petLoaded}));
+}
+function createPet(reposition=false){
+ const pos=reposition?visiblePosition():initialPosition();
+ ignore=null;dragging=false;target=null;walking=false;petLoaded=false;
+ const w=new BrowserWindow({...common,webPreferences:{...common.webPreferences,backgroundThrottling:false},
+   ...PET_SIZE,...pos,transparent:!diagnostic,frame:diagnostic,resizable:false,movable:true,
+   alwaysOnTop:diagnostic||state.settings.alwaysOnTop,skipTaskbar:!diagnostic,hasShadow:diagnostic,
+   focusable:true,show:false,backgroundColor:diagnostic?'#f9e6da':'#00000000',title:diagnostic?'Ninho Pet · Diagnóstico':'Ninho Pet'});
+ petWindow=w;secure(w);
+ let revealed=false;
+ function ready(){
+   if(!safe(w)||w!==petWindow||revealed)return;revealed=true;
+   revealPet(w,reposition);broadcast();send(w,'motion',{walking,direction});
+   if(state.settings.greet&&!diagnostic)setTimeout(()=>{if(w===petWindow)bubble('Oi! Que bom ver você.');},800);
+ }
+ // Transparent windows can fail to emit ready-to-show consistently on some
+ // Windows/GPU combinations. The load promise is an independent reveal path.
+ w.once('ready-to-show',ready);
+ w.webContents.once('did-finish-load',()=>{if(w!==petWindow)return;petLoaded=true;ready();broadcast();});
+ w.webContents.on('did-fail-load',(_e,code,description,_url,isMainFrame)=>{if(isMainFrame)console.error('[Ninho Pet] falha no renderer:',code,description);});
+ w.webContents.on('preload-error',(_e,_preload,error)=>console.error('[Ninho Pet] preload:',error.message));
+ w.webContents.on('render-process-gone',(_e,details)=>console.error('[Ninho Pet] renderer encerrado:',details.reason));
+ w.webContents.on('console-message',(_e,details)=>{if(details&&typeof details==='object'&&['warning','error'].includes(details.level))console.error('[Ninho Pet] renderer:',details.message);});
+ w.on('closed',()=>{if(petWindow===w){petWindow=null;petLoaded=false;ignore=null;}});
+ w.loadFile(filename('pet.html')).then(()=>{if(w===petWindow){petLoaded=true;ready();}}).catch(error=>console.error('[Ninho Pet] não foi possível carregar pet.html:',error.message));
+}
+function showPet(){
+ if(!safe(petWindow)||petWindow.webContents.isCrashed()){
+   if(safe(petWindow))petWindow.destroy();
+   createPet(true);return;
+ }
+ revealPet(petWindow,true);
+ broadcast();send(petWindow,'motion',{walking,direction});
+}
+function toggleDiagnostic(){
+ diagnostic=!diagnostic;
+ if(safe(petWindow))petWindow.destroy();
+ createPet(true);refreshTray();
 }
 function openPanel(){
  if(safe(panelWindow)){panelWindow.show();panelWindow.focus();return;}
@@ -52,7 +105,8 @@ function menu(){
  {label:state.name+' · '+E.stageFor(state).label,enabled:false},{type:'separator'},
  {label:'Cuidados e evolução',click:openPanel},{label:'Fazer carinho',click:()=>action('pet')},{label:'Alimentar',click:()=>action('feed')},{label:'Brincar',click:()=>action('play')},{label:state.sleeping?'Acordar':'Descansar',click:()=>action('sleep')},
  {type:'separator'},{label:state.settings.walk?'Pausar caminhadas':'Ativar caminhadas',click:()=>setting('walk',!state.settings.walk)},
- {label:'Mostrar pet',click:()=>{if(!safe(petWindow))createPet();else petWindow.showInactive();}},
+ {label:'Mostrar pet',click:showPet},
+ {label:diagnostic?'Voltar ao fundo transparente':'Diagnóstico: mostrar fundo visível',click:toggleDiagnostic},
  {label:'Sair',click:()=>app.quit()}
  ];
  return Menu.buildFromTemplate(template);
@@ -70,7 +124,7 @@ function action(a){
  if(!stageChanged(old))bubble(result.message,result.effect);
  broadcast();refreshTray();return result;
 }
-function setting(k,v){state=E.setSetting(state,k,v);if(safe(petWindow))petWindow.setAlwaysOnTop(state.settings.alwaysOnTop);if(!state.settings.walk){target=null;motion(false);}save();broadcast();refreshTray();return state;}
+function setting(k,v){state=E.setSetting(state,k,v);if(safe(petWindow))petWindow.setAlwaysOnTop(diagnostic||state.settings.alwaysOnTop);if(!state.settings.walk){target=null;motion(false);}save();broadcast();refreshTray();return state;}
 function register(){
  handle('get',()=>state);handle('act',action);
  handle('rename',name=>{state=E.rename(state,name);save();broadcast();refreshTray();return state;});
@@ -81,7 +135,9 @@ function register(){
  onPet('drag-end',()=>{dragging=false;nextWalk=Date.now()+7000;save();});
 }
 function movement(){
- if(!safe(petWindow))return;const b=petWindow.getBounds(),mouse=screen.getCursorScreenPoint(),now=Date.now();
+ if(!safe(petWindow)||!petLoaded||!petWindow.isVisible())return;
+ if(diagnostic){if(ignore!==false){petWindow.setIgnoreMouseEvents(false);ignore=false;}return;}
+ const b=petWindow.getBounds(),mouse=screen.getCursorScreenPoint(),now=Date.now();
  // Only the character's compact region accepts mouse events; speech bubble and margins pass through.
  const stage=E.stageFor(state).id,half=stage==='baby'?53:stage==='young'?62:70,head=stage==='baby'?83:stage==='young'?100:115;
  const hit=mouse.x>=b.x+b.width/2-half&&mouse.x<=b.x+b.width/2+half&&mouse.y>=b.y+b.height-head&&mouse.y<=b.y+b.height;
@@ -104,7 +160,7 @@ function clock(){
  if(now-lastSave>15000)save();broadcast();
 }
 if(!app.requestSingleInstanceLock()){app.quit();}else{
- app.on('second-instance',()=>{if(state)openPanel();});
+ app.on('second-instance',()=>{if(state){showPet();openPanel();}});
  app.whenReady().then(()=>{
    state=readState(); register(); createPet(); const icon=nativeImage.createFromPath(path.join(__dirname,'..','assets','icon.png'));tray=new Tray(icon.resize({width:24,height:24}));refreshTray();tray.on('click',openPanel);
    nextWalk=Date.now()+6000;lastGreet=Date.now();save();openPanel();
