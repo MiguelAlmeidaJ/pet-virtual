@@ -39,6 +39,6 @@
 .switch-row input{accent-color:#bd765b;width:17px;height:17px}
 .pet-page{overflow:hidden;background:transparent;user-select:none;overscroll-behavior:none}#pet-surface{position:relative;width:100vw;height:100vh;display:grid;place-items:end center;overflow:hidden}
 #desktop-canvas{width:156px;height:132px;image-rendering:pixelated;cursor:grab;touch-action:none;position:absolute;bottom:0px;left:50%;transform:translateX(-50%);}
-.dragging #desktop-canvas{cursor:grabbing}.bubble{position:absolute;bottom:116px;max-width:175px;text-align:center;pointer-events:none;font-size:11px;line-height:1.3;font-weight:650;background:#fffcf2;border:1px solid #e0bda9;border-radius:12px;padding:7px 9px;box-shadow:0 3px 8px #4a2b291c;opacity:0;transform:translateY(4px);transition:opacity .18s,transform .18s;}
+.dragging #desktop-canvas{cursor:grabbing}.bubble{position:absolute;bottom:105px;max-width:175px;text-align:center;pointer-events:none;font-size:11px;line-height:1.3;font-weight:650;background:#fffcf2;border:1px solid #e0bda9;border-radius:12px;padding:7px 9px;box-shadow:0 3px 8px #4a2b291c;opacity:0;transform:translateY(4px);transition:opacity .18s,transform .18s;}
 .bubble.visible{opacity:1;transform:translateY(0)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}

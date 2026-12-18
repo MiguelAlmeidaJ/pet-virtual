@@ -1,4 +1,4 @@
-# Ninho Pet — v0.1.0
+# Ninho Pet — v0.2.0
 
 Protótipo de um companheiro virtual original que cresce com o usuário. Nome provisório do produto e personagem inicial (Pingo). Arte própria em pixel art, sem assets de terceiros.
 
@@ -85,6 +85,15 @@ O arquivo `pet.json` fica no diretório de dados de usuário do Electron (normal
 - Testes unitários: idade/XP, preservação de estágio, necessidades, descanso, ações, dados inválidos e preferências.
 - Demonstração testada em navegador headless: ações, arraste, sete dias simulados, renomear e persistência.
 - Integração de janelas deve ser validada em máquina Windows real: área de trabalho, bandeja, clique/arraste, múltiplos monitores, DPI, reinício, tela cheia.
-- Ainda não há interação com o topo de janelas de outros aplicativos, detecção de aplicativos em tela cheia, sons, acessórios, inicialização automática ou atualização automática.
+- A detecção avançada de aplicativos em tela cheia, acessórios, inicialização automática e atualização automática ainda não foram implementadas.
 
 Próxima evolução: animações mais elaboradas, vínculo influenciando comportamento e reações, diário de memórias, objetos/brinquedos e integração com janelas via APIs nativas do Windows.
+
+## Novidades v0.2.0 — um pet que vive no desktop
+
+- Física de caminhada, salto e queda em coordenadas independentes de DPI. O chão é o limite inferior da área útil do monitor, imediatamente acima da barra de tarefas quando ela está na parte inferior.
+- Saltos autônomos entre superfícies acessíveis de janelas comuns visíveis. O menu **Explorar uma janela** tenta um salto imediato; posicione uma janela não maximizada na metade inferior do monitor para experimentar. Janelas fechadas, minimizadas, completamente cobertas ou fora do alcance não são plataformas válidas. O pet cai até outra plataforma ou o chão se a janela de apoio desaparecer.
+- Leitura nativa apenas da geometria das janelas pelo PowerShell e APIs Win32/DWM, sem capturar tela, títulos, texto, teclado, conteúdo ou telemetria. Se o Windows bloquear o leitor, o pet continua caminhando pelo chão.
+- Deitar, cochilos espontâneos, retorno da inatividade, reação à proximidade do cursor e miados sintetizados originais quando sente fome ou falta de atenção. Os miados respeitam um intervalo de três minutos e não tocam enquanto o computador está ocioso ou o pet dorme. Sons, plataformas e descanso espontâneo podem ser desativados.
+- A opção **Mostrar pet na barra de tarefas** reposiciona o companheiro no monitor do cursor. O modo diagnóstico continua disponível.
+- Simulações de movimento e testes de evolução; o leitor de janelas e a integração de escala/transparência ainda devem ser validados no Windows real.

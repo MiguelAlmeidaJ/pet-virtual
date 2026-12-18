@@ -27,7 +27,7 @@
       xp: 0, bond: 0, hunger: 84, energy: 84, joy: 75, trait: Object.hasOwn(TRAITS,trait) ? trait : 'curious',
       sleeping: false, sleepUntil: 0, actions: {pet: 0, feed: 0, play: 0}, 
       counts: { pet: 0, feed: 0, play: 0 }, daysTogether: [], stage: 'baby',
-      settings: { walk: true, alwaysOnTop: true, greet: true }
+      settings: { walk: true, alwaysOnTop: true, greet: true, sounds: true, platforms: true, spontaneousRest: true }
     };
   }
   function normalize(raw, now = Date.now()) {
@@ -103,6 +103,18 @@
     s.stage=stageFor(s,now).id;
     return {state:s,ok:true,effect:action,message:say(action)};
   }
+  function nap(state,now=Date.now(),minutes=4) {
+    const s=tick(state,now);
+    if(s.sleeping)return s;
+    s.sleeping=true;s.sleepUntil=now+clamp(minutes,1,15)*60000;
+    return s;
+  }
+  function needCue(state,now,lastCare,lastCue,idle=false) {
+    if(state.sleeping||idle||now-lastCue<180000)return null;
+    if(state.hunger<=48)return {kind:'hunger',message:'Miau! Estou com fome…'};
+    if(state.joy<=50||now-lastCare>=8*60000)return {kind:'attention',message:'Miau! Quer ficar comigo?'};
+    return null;
+  }
   function rename(state,name,now=Date.now()) { return {...tick(state,now),name:cleanName(name)}; }
   function setSetting(state,key,value,now=Date.now()) { const s=tick(state,now); if(Object.hasOwn(s.settings,key)&&typeof value==='boolean') s.settings[key]=value; return s; }
   function summary(state,now=Date.now()) {
@@ -111,5 +123,5 @@
     const progress=next?Math.min(1, age/next.minAge, state.xp/next.minXp):1;
     return { stage, next, age, progress:clamp(progress,0,1), mood:mood(state), ageDays:Math.floor(age/DAY) };
   }
-  return {HOUR,DAY,STAGES,ACTIONS,TRAITS,initial,normalize,tick,stageFor,act,rename,setSetting,summary,cleanName,mood};
+  return {HOUR,DAY,STAGES,ACTIONS,TRAITS,initial,normalize,tick,stageFor,act,nap,needCue,rename,setSetting,summary,cleanName,mood};
 });

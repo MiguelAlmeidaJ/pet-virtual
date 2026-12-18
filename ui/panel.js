@@ -3,7 +3,7 @@
 const E=root.NinhoEngine;
 function mount(element, api){
  element.innerHTML=`
- <header class="brand"><span class="brand-logo">🐾</span>Ninho Pet<small>V0.1</small></header>
+ <header class="brand"><span class="brand-logo">🐾</span>Ninho Pet<small>V0.2</small></header>
  <section class="hero"><div><div class="stage-pill"><span class="dot"></span><span id="stage">Filhote</span></div><h1 id="name">Pingo</h1><p id="mood">Contente</p><p id="trait"></p></div><canvas class="hero-canvas" id="hero-pet" width="156" height="132" aria-label="Retrato do pet"></canvas></section>
  <section class="section"><h2>Cuidar do meu pet</h2><div class="stats">
  <div class="stat"><span>Alimentação</span><div class="stat-track"><div class="fill" id="hunger-bar" style="--fill:#d09a65"></div></div><span id="hunger"></span></div>
@@ -23,6 +23,9 @@ function mount(element, api){
  <label class="switch-row">Caminhar pela área de trabalho <input id="walk" type="checkbox"></label>
  <label class="switch-row">Sempre visível <input id="alwaysOnTop" type="checkbox"></label>
  <label class="switch-row">Cumprimentos espontâneos <input id="greet" type="checkbox"></label>
+ <label class="switch-row">Pular nas janelas <input id="platforms" type="checkbox"></label>
+ <label class="switch-row">Dormir espontaneamente <input id="spontaneousRest" type="checkbox"></label>
+ <label class="switch-row">Miados e sons <input id="sounds" type="checkbox"></label>
  </div></section>`;
  const el=id=>element.querySelector('#'+id); let state, effect='idle', effectEnd=0, active=true;
  function render(s){state=s;const q=E.summary(s,api.now());
@@ -35,12 +38,12 @@ function mount(element, api){
   el('growth-note').textContent=next?'Faltam '+(hours>=24?Math.ceil(hours/24)+' dia(s)':hours+' h')+' de idade e '+Math.max(0,next.minXp-s.xp)+' XP para crescer.':'Continue criando novas memórias com ele.';
   el('age').textContent=q.ageDays;el('interactions').textContent=Object.values(s.counts).reduce((a,b)=>a+b,0);
   el('sleep-label').textContent=s.sleeping?'Acordar':'Descansar'; if(document.activeElement!==el('pet-name')) el('pet-name').value=s.name;
-  for(const key of ['walk','alwaysOnTop','greet'])el(key).checked=s.settings[key];
+  for(const key of ['walk','alwaysOnTop','greet','platforms','spontaneousRest','sounds'])el(key).checked=s.settings[key];
  }
  function notify(result){render(result.state);el('feedback').textContent=result.message||''; if(result.effect){effect=result.effect;effectEnd=performance.now()+1700;}}
  for(const button of element.querySelectorAll('[data-action]'))button.addEventListener('click',async()=>{button.disabled=true;try{notify(await api.act(button.dataset.action));}catch(e){el('feedback').textContent='Não foi possível concluir a ação.';}finally{button.disabled=false;}});
  el('rename').addEventListener('submit',async ev=>{ev.preventDefault();const s=await api.rename(el('pet-name').value);render(s);el('feedback').textContent='Nome atualizado!';});
- for(const key of ['walk','alwaysOnTop','greet'])el(key).addEventListener('change',async ev=>{render(await api.setting(key,ev.target.checked));});
+ for(const key of ['walk','alwaysOnTop','greet','platforms','spontaneousRest','sounds'])el(key).addEventListener('change',async ev=>{render(await api.setting(key,ev.target.checked));});
  const unsub=api.subscribe(render); api.get().then(render).catch(()=>{el('feedback').textContent='Falha ao carregar seu pet.'});
  function frame(t){if(!active)return;if(state)root.NinhoSprite.draw(el('hero-pet'),{stage:state.stage,pose:state.sleeping?'sleep':t<effectEnd?effect:'idle',time:t});requestAnimationFrame(frame);}
  requestAnimationFrame(frame);

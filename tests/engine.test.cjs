@@ -33,3 +33,19 @@ test('explicit settings validation and name sanitization',()=>{
  const s=E.rename(E.initial(T),'   Oi   ',T);assert.equal(s.name,'Oi');assert.equal(E.setSetting(s,'walk',false,T).settings.walk,false);
  assert.equal(E.setSetting(s,'constructor',false,T).settings.walk,true);
 });
+test('autonomous naps are bounded, do not award XP, and wake normally',()=>{
+ const s=E.nap(E.initial(T),T,3);assert.equal(s.sleeping,true);assert.equal(s.xp,0);
+ assert.equal(E.tick(s,T+4*60000).sleeping,false);
+});
+test('need cues prioritize hunger, respect cooldown and silence during sleep or idle',()=>{
+ const s={...E.initial(T),hunger:40};
+ assert.equal(E.needCue(s,T,T,T-181000).kind,'hunger');
+ assert.equal(E.needCue(s,T,T,T-1000),null);
+ assert.equal(E.needCue(s,T,T,T-181000,true),null);
+ assert.equal(E.needCue({...s,sleeping:true},T,T,T-181000),null);
+ assert.equal(E.needCue(E.initial(T),T,T-9*60000,T-181000).kind,'attention');
+});
+test('existing saves inherit new behavior settings safely',()=>{
+ const s=E.normalize({settings:{walk:false}},T);
+ assert.equal(s.settings.walk,false);assert.equal(s.settings.sounds,true);assert.equal(s.settings.platforms,true);
+});
