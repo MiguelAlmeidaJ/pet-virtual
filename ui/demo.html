@@ -1,0 +1,16 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ninho Pet — Demonstração</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="demo.css"></head><body class="demo-page">
+ <main class="demo-layout">
+   <section class="demo-main">
+     <header class="demo-header"><div><span class="demo-eyebrow">UM COMPANHEIRO PARA CADA DIA</span><h1>Pequeno hoje.<br>Seu amigo para sempre.</h1><p>Conheça o Pingo, cuide dele e acompanhe as novas fases da vida.</p></div><span class="demo-status"><i></i> Demonstração</span></header>
+     <div class="desktop-scene" id="scene">
+       <div class="scene-decoration"><div class="sun"></div><div class="hill hill-back"></div><div class="hill hill-front"></div></div>
+       <div class="scene-label"><span>Seu pequeno mundo</span><small>Arraste o Pingo ou clique para fazer carinho.</small></div>
+       <div id="demo-pet" class="demo-pet"><div class="demo-bubble" id="demo-bubble" aria-live="polite"></div><canvas width="208" height="176" id="demo-canvas" aria-label="Pet interativo"></canvas></div>
+       <div class="taskbar"><span class="window-dot"></span><span class="taskbar-app"></span><span class="taskbar-line"></span><span class="taskbar-clock" id="sim-clock"></span></div>
+     </div>
+     <section class="demo-tools"><div><h2>Experimente o passar do tempo</h2><p>Apenas nesta demonstração: simule um dia com cuidados para testar o crescimento. No aplicativo, o tempo passa naturalmente.</p></div><div class="demo-buttons"><button id="day" class="demo-primary">Simular 1 dia de cuidados <span>→</span></button><button id="reset" class="demo-reset">Reiniciar demonstração</button></div></section>
+   </section>
+   <aside class="demo-side"><main class="panel" id="panel"></main></aside>
+ </main>
+ <script src="../core/engine.js"></script><script src="sprite.js"></script><script src="panel.js"></script><script src="demo.js"></script>
+ </body></html>

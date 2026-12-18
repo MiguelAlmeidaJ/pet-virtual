@@ -1,0 +1,24 @@
+.demo-page{background:#f6f0e9;min-height:100vh}.demo-layout{max-width:1300px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:30px;padding:40px 30px;align-items:start}
+.demo-main{min-width:0}.demo-header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin:14px 0 25px}
+.demo-eyebrow{font-size:10px;letter-spacing:.16em;color:#a66c55;font-weight:750}
+.demo-header h1{font-size:clamp(30px,4vw,54px);letter-spacing:-.066em;line-height:1.03;margin:10px 0 12px;color:#493c3b;font-weight:740}
+.demo-header p{margin:0;color:#826f68;line-height:1.6;font-size:13px}
+.demo-status{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:#6a8264;background:#e7ede0;border:1px solid #dae5d5;border-radius:999px;padding:7px 10px;font-size:10px;font-weight:650}
+.demo-status i{display:block;width:6px;height:6px;background:#7ca274;border-radius:50%}
+.desktop-scene{position:relative;height:440px;border-radius:22px;overflow:hidden;background:linear-gradient(155deg,#eacaba,#f2dfce 40%,#c6d4bb);border:1px solid #e3c9bc;box-shadow:0 10px 28px #6a453d0e;isolation:isolate}
+.scene-decoration{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+.sun{width:170px;height:170px;border-radius:50%;background:#fff2d8;position:absolute;top:50px;right:14%;opacity:.72;box-shadow:0 0 100px #fff4d292}
+.hill{position:absolute;border-radius:50% 50% 0 0;bottom:-130px;width:130%;height:320px;transform:rotate(-5deg);background:#a6b39b}
+.hill-back{left:-40%;background:#c4c8ad;bottom:-105px;transform:rotate(13deg)}
+.hill-front{left:15%;bottom:-157px;background:#9eae98;transform:rotate(-11deg)}
+.scene-label{position:absolute;left:22px;top:23px;display:grid;gap:4px;font-size:19px;letter-spacing:-.04em;font-weight:650;color:#715a51}.scene-label small{font-size:11px;letter-spacing:0;font-weight:500;color:#90766a}
+.demo-pet{position:absolute;width:208px;height:176px;left:50%;bottom:39px;transform:translateX(-50%);touch-action:none;cursor:grab;user-select:none}
+.demo-pet.dragging{cursor:grabbing}.demo-pet canvas{width:208px;height:176px;image-rendering:pixelated;display:block;touch-action:none}
+.demo-bubble{position:absolute;bottom:148px;left:50%;transform:translate(-50%,4px);font-size:12px;line-height:1.4;font-weight:600;color:#756158;text-align:center;min-width:100px;max-width:180px;background:#fffaf1;border:1px solid #dec5ae;border-radius:12px;padding:8px 10px;box-shadow:0 6px 16px #4a2c2310;pointer-events:none;opacity:0;transition:.2s}
+.demo-bubble.visible{opacity:1;transform:translate(-50%,0)}
+.taskbar{position:absolute;bottom:0;width:100%;height:39px;background:#f8f1e7a6;backdrop-filter:blur(8px);border-top:1px solid #ffffff6b;display:flex;align-items:center;justify-content:center;gap:10px;pointer-events:none}
+.window-dot{height:13px;width:13px;background:#b38b7d;border-radius:3px}.taskbar-app{width:19px;height:19px;border-radius:6px;background:#fff9f1;box-shadow:0 1px 4px #725b4830;display:grid;place-items:center}.taskbar-app:after{content:'🐾';font-size:12px}.taskbar-line{height:4px;width:34px;background:#b4a398;border-radius:999px}.taskbar-clock{position:absolute;right:12px;color:#766b60;font-size:10px;font-weight:650}
+.demo-tools{border:1px solid #e0d2c8;border-radius:16px;padding:18px;background:#fffaf4;display:grid;gap:14px;margin-top:18px}.demo-tools h2{font-size:16px;letter-spacing:-.035em;margin:0 0 5px}.demo-tools p{font-size:12px;color:var(--muted);line-height:1.5;margin:0}.demo-buttons{display:flex;gap:8px;flex-wrap:wrap}.demo-buttons button{border-radius:9px;padding:10px 13px;font-size:12px;font-weight:650}.demo-primary{background:#b96f54;color:white;border:0}.demo-primary span{margin-left:12px}.demo-primary:hover{background:#a55c44}.demo-reset{background:transparent;color:#896b60;border:1px solid #e6d8cf}.demo-reset:hover{background:#faf0e9}
+.demo-side{border-radius:22px;border:1px solid #eaded5;background:#fcf8f2;box-shadow:0 12px 32px #6549320e}
+@media(max-width:980px){.demo-layout{grid-template-columns:1fr 340px;gap:18px;padding:25px 15px}.desktop-scene{height:405px}.panel{padding:16px}.demo-header{flex-wrap:wrap}}
+@media(max-width:760px){.demo-layout{grid-template-columns:1fr;padding:16px 12px;gap:20px}.demo-header{margin:6px 0 16px;gap:12px}.desktop-scene{height:380px}.demo-side .panel{max-width:600px}.demo-status{order:-1}.demo-header h1{font-size:36px}}
