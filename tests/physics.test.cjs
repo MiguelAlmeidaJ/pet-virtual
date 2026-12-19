@@ -54,3 +54,38 @@ test('play hop lands on its existing surface without leaving the screen',()=>{
  for(let i=0;i<50;i++)s=P.step(s,{area,size,now:42*(i+1),canWalk:false});
  assert.equal(s.surface,'floor');assert.equal(s.y,floor);
 });
+test('climbs full visible edge, hangs, slides back to floor within bounds',()=>{
+ let s=P.create(area,size,P.displayPosition(area,size));s=P.step(s,{area,size,now:0,canWalk:false});
+ s=P.startClimb(s,{area,size,now:1,side:'right',stage:'adult'});
+ const modes=new Set();
+ for(let i=0;i<850;++i){s=P.step(s,{area,size,now:42*(i+1),dt:.042,canWalk:false,allowSpecial:true,rng:()=>.1});modes.add(s.mode);assert.ok(s.x>=area.x&&s.x+size.width<=area.x+area.width);assert.ok(s.y<=area.y+area.height&&s.y-size.height>=area.y);}
+ for(const m of ['wall-approach','climb','wall-hang','wall-slide'])assert.ok(modes.has(m),m);
+ assert.equal(s.surface,'floor');
+});
+test('climbing can be cancelled safely and falls to floor',()=>{
+ let s=P.create(area,size,{x:P.limits(area,size).left,y:floor});
+ s=P.step(s,{area,size,now:0,canWalk:false});s=P.startClimb(s,{area,size,now:1,side:'left'});
+ for(let i=0;i<65;i++)s=P.step(s,{area,size,now:i*42,dt:.042,canWalk:false});
+ assert.equal(s.mode,'climb');
+ for(let i=0;i<90;i++)s=P.step(s,{area,size,now:4000+i*42,allowSpecial:false,canWalk:false});
+ assert.equal(s.surface,'floor');assert.equal(s.y,floor);
+});
+test('cursor pursuit does not cross a 105 DIP distance and times out',()=>{
+ let s=P.create(area,size,{x:-1000,y:floor});s=P.step(s,{area,size,now:0,canWalk:false});
+ const cursor={x:-590,y:floor-40,fast:false};
+ s=P.startChase(s,{area,size,cursor,now:1,duration:5000});
+ for(let i=0;i<100;i++){s=P.step(s,{area,size,cursor,now:i*42,dt:.042,canWalk:false});assert.ok(cursor.x-(s.x+size.width/2)>=104.9)}
+ s=P.step(s,{area,size,cursor,now:6000,canWalk:false});assert.equal(s.mode,'idle');
+});
+test('cursor movement too fast or on another monitor immediately stops chase',()=>{
+ let s=P.create(area,size,{x:-1000,y:floor});s=P.step(s,{area,size,now:0,canWalk:false});
+ const cursor={x:-590,y:floor-40,fast:false};
+ s=P.startChase(s,{area,size,cursor,now:1});
+ s=P.step(s,{area,size,cursor:{...cursor,fast:true},now:50,canWalk:false});
+ assert.equal(s.mode,'idle');assert.equal(s.chase,null);
+});
+test('zoomies stay on the supporting floor',()=>{
+ let s=P.create(area,size,{x:-1000,y:floor});s=P.step(s,{area,size,now:0,canWalk:false});
+ s=P.startZoom(s,{area,size,now:1,rng:()=>.1});assert.equal(s.mode,'zoom');
+ for(let i=0;i<100;i++){s=P.step(s,{area,size,now:i*42,dt:.042,rng:()=>.1});assert.ok(s.x>=area.x&&s.x+size.width<=area.x+area.width);assert.equal(s.y,floor);}
+});

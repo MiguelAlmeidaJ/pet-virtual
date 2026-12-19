@@ -39,25 +39,94 @@ function platforms(area,size,windows=[]){
 }
 function create(area,size,position,now=0){
  const p=confine(position||displayPosition(area,size),area,size);
- return {...p,dir:1,mode:'fall',surface:null,target:null,vy:0,landing:null,nextAt:now+1000};
+ return {...p,dir:1,mode:'fall',surface:null,target:null,vy:0,landing:null,wall:null,chase:null,queuedClimb:null,nextAt:now+1000};
 }
 function supportAt(s,surfaces,tolerance=5){
  return surfaces.find(p=>Math.abs(p.y-s.y)<=tolerance&&s.x>=p.min-1&&s.x<=p.max+1);
 }
 function landed(s,p,now,rng){
- s.y=p.y;s.surface=p.id;s.mode='idle';s.target=null;s.landing=null;s.vy=0;s.nextAt=now+2500+rng()*6500;
+ s.y=p.y;s.surface=p.id;s.mode='idle';s.target=null;s.landing=null;s.wall=null;s.chase=null;s.vy=0;s.nextAt=now+2500+rng()*6500;
 }
 function beginJump(s,p,x,now){
  const distance=Math.hypot(x-s.x,p.y-s.y);
- s.mode='jump';s.surface=null;s.dir=x>=s.x?1:-1;
+ s.mode='jump';s.surface=null;s.wall=null;s.chase=null;s.dir=x>=s.x?1:-1;
  s.landing={id:p.id,x,y:p.y,fromX:s.x,fromY:s.y,time:0,duration:clamp(distance/235,.55,1.65),arc:Math.min(100,40+distance*.14)};
  s.target=null;s.nextAt=now;
 }
-function step(state,{area,size,windows=[],dt=.042,now=0,canWalk=true,rng=Math.random}){
- const s={...state,landing:state.landing?{...state.landing}:null};
+const SPECIAL_MODES=['chase','zoom','wall-approach','climb','wall-hang','wall-slide'];
+const airborne=s=>s.mode==='jump'||s.mode==='fall';
+const wallMode=s=>['wall-approach','climb','wall-hang','wall-slide'].includes(s.mode);
+function stationary(s,now){s.mode='idle';s.target=null;s.chase=null;s.wall=null;s.queuedClimb=null;s.nextAt=now+2500;return s;}
+function startWall(s,area,size,now,side,stage){
+ const l=limits(area,size), chosen=side==='left'||side==='right'?side:Math.abs(s.x-l.left)<=Math.abs(l.right-s.x)?'left':'right';
+ if(l.floor-l.top<125)return null;
+ const ratio=stage==='adult'?1:stage==='young' ? .9 : .78;
+ s.wall={side:chosen,targetY:l.floor-(l.floor-l.top)*ratio,hangUntil:0};
+ s.mode='wall-approach';s.target=chosen==='left'?l.left:l.right;s.dir=chosen==='left'?-1:1;s.nextAt=now;
+ s.chase=null;s.queuedClimb=null;return s;
+}
+function startClimb(state,{area,size,windows=[],now=0,side,stage='baby'}){
+ if(!state||airborne(state)||wallMode(state)||state.mode==='chase')return null;
+ const s={...state,wall:null,chase:null,queuedClimb:null};
+ const surfaces=platforms(area,size,windows),p=supportAt(s,surfaces,10);
+ if(!p)return null;
+ if(!p.floor){s.queuedClimb={side,stage};beginJump(s,surfaces[0],clamp(s.x,surfaces[0].min,surfaces[0].max),now);return s;}
+ return startWall(s,area,size,now,side,stage);
+}
+function startChase(state,{area,size,windows=[],now=0,cursor,duration=6500}){
+ if(!state||airborne(state)||wallMode(state)||!cursor||!Number.isFinite(cursor.x)||!Number.isFinite(cursor.y)||cursor.fast)return null;
+ const s={...state,wall:null,queuedClimb:null};
+ if(!supportAt(s,platforms(area,size,windows),10))return null;
+ const gap=Math.abs(cursor.x-(s.x+size.width/2));
+ if(gap<90||gap>540||Math.abs(cursor.y-(s.y-45))>235)return null;
+ if(cursor.x<area.x||cursor.x>=area.x+area.width||cursor.y<area.y||cursor.y>area.y+area.height+60)return null;
+ s.mode='chase';s.chase={until:now+clamp(duration,2000,8500)};s.target=null;s.dir=cursor.x>=s.x+size.width/2?1:-1;return s;
+}
+function startZoom(state,{area,size,windows=[],now=0,rng=Math.random}){
+ if(!state||airborne(state)||wallMode(state))return null;
+ const s={...state,wall:null,chase:null,queuedClimb:null},p=supportAt(s,platforms(area,size,windows),8);
+ if(!p||p.max-p.min<150)return null;
+ let dir=rng()<.5?-1:1,x=clamp(s.x+dir*(180+rng()*210),p.min,p.max);
+ if(Math.abs(x-s.x)<70){dir=-dir;x=clamp(s.x+dir*300,p.min,p.max);}
+ s.mode='zoom';s.dir=dir;s.target=x;s.nextAt=now;return s;
+}
+function step(state,{area,size,windows=[],dt=.042,now=0,canWalk=true,allowSpecial=true,cursor=null,rng=Math.random}){
+ const s={...state,landing:state.landing?{...state.landing}:null,wall:state.wall?{...state.wall}:null,chase:state.chase?{...state.chase}:null};
  const surfaces=platforms(area,size,windows),l=limits(area,size);
  const p=confine(s,area,size);s.x=p.x;s.y=p.y;
  dt=clamp(dt,0,.1);
+ if(!allowSpecial){
+   s.queuedClimb=null;
+   if(wallMode(s)){
+     if(s.mode==='wall-approach')stationary(s,now);
+     else{s.wall=null;s.mode='fall';s.surface=null;s.vy=0;}
+   }else if(s.mode==='chase'||s.mode==='zoom')stationary(s,now);
+ }
+ if(s.wall&&wallMode(s)){
+   const w=s.wall,edge=w.side==='left'?l.left:l.right;
+   if(s.mode==='wall-approach'){
+     s.y=l.floor;s.surface='floor';const dx=edge-s.x;
+     if(Math.abs(dx)<=140*dt+1){s.x=edge;s.mode='climb';s.surface=null;}
+     else{s.x+=Math.sign(dx)*140*dt;s.dir=Math.sign(dx);}
+     return {...s,...confine(s,area,size)};
+   }
+   s.x=edge;s.dir=w.side==='left'?-1:1;s.surface=null;
+   if(s.mode==='climb'){
+     const top=clamp(w.targetY,l.top,l.floor);s.y=Math.max(top,s.y-118*dt);
+     if(s.y<=top+.5){s.y=top;s.mode='wall-hang';w.hangUntil=now+2200;}
+   }else if(s.mode==='wall-hang'){
+     if(now>=w.hangUntil)s.mode='wall-slide';
+   }else if(s.mode==='wall-slide'){
+     s.y=Math.min(l.floor,s.y+205*dt);
+     if(s.y>=l.floor)landed(s,surfaces[0],now,rng);
+   }
+   return {...s,...confine(s,area,size)};
+ }
+ // A requested climb first descends from a window to the floor.
+ if(s.queuedClimb&&s.mode==='idle'&&s.surface==='floor'&&allowSpecial){
+   const q=s.queuedClimb,next=startWall(s,area,size,now,q.side,q.stage);
+   if(next)return next;s.queuedClimb=null;
+ }
  if(s.mode==='jump'&&s.landing){
    const a=s.landing, target=surfaces.find(p=>p.id===a.id);
    if(!target||a.x<target.min-1||a.x>target.max+1||Math.abs(target.y-a.y)>14){s.mode='fall';s.landing=null;s.vy=0;}
@@ -71,7 +140,7 @@ function step(state,{area,size,windows=[],dt=.042,now=0,canWalk=true,rng=Math.ra
  }
  if(s.mode!=='fall'){
    const current=surfaces.find(p=>p.id===s.surface&&s.x>=p.min-1&&s.x<=p.max+1&&Math.abs(p.y-s.y)<=9)||supportAt(s,surfaces);
-   if(!current){s.mode='fall';s.surface=null;s.target=null;s.vy=0;}
+   if(!current){s.mode='fall';s.surface=null;s.target=null;s.chase=null;s.vy=0;}
    else{s.y=current.y;s.surface=current.id;}
  }
  if(s.mode==='fall'){
@@ -80,8 +149,23 @@ function step(state,{area,size,windows=[],dt=.042,now=0,canWalk=true,rng=Math.ra
    if(target)landed(s,target,now,rng);else{s.y=next;if(next>=l.floor)landed(s,surfaces[0],now,rng);}
    return s;
  }
- if(!canWalk){s.mode='idle';s.target=null;s.nextAt=Math.max(s.nextAt,now+1200);return s;}
  const current=surfaces.find(p=>p.id===s.surface)||surfaces[0];
+ if(s.mode==='chase'&&s.chase){
+   if(now>=s.chase.until||!cursor||cursor.fast||!Number.isFinite(cursor.x)||!Number.isFinite(cursor.y)||cursor.x<area.x||cursor.x>=area.x+area.width||cursor.y<area.y||cursor.y>area.y+area.height+60||Math.abs(cursor.y-(s.y-45))>235)return stationary(s,now);
+   const delta=cursor.x-(s.x+size.width/2);
+   s.dir=delta>=0?1:-1;
+   // Stay well short of the real pointer, and never move toward it if already close.
+   const distance=Math.max(0,Math.abs(delta)-105);
+   if(distance>0){s.x=clamp(s.x+s.dir*Math.min(132*dt,distance),current.min,current.max);}
+   return {...s,...confine(s,area,size)};
+ }
+ if(!canWalk){s.mode='idle';s.target=null;s.nextAt=Math.max(s.nextAt,now+1200);return s;}
+ if(s.mode==='zoom'&&s.target!==null){
+   const dest=clamp(s.target,current.min,current.max),delta=dest-s.x;
+   if(Math.abs(delta)<=200*dt+1){s.x=dest;stationary(s,now);}
+   else{s.dir=delta>0?1:-1;s.x+=s.dir*200*dt;}
+   return {...s,...confine(s,area,size)};
+ }
  if(s.mode==='walk'&&s.target!==null){
    const dest=clamp(s.target,current.min,current.max),delta=dest-s.x;
    if(Math.abs(delta)<=SPEED*dt+1){s.x=dest;s.mode='idle';s.target=null;s.nextAt=now+1800+rng()*6000;}
@@ -103,18 +187,18 @@ function step(state,{area,size,windows=[],dt=.042,now=0,canWalk=true,rng=Math.ra
  s.dir=dir;s.mode='walk';s.target=x;s.nextAt=now;return s;
 }
 function hop(state,{area,size,windows=[],now=0}){
- if(!state||state.mode==='jump'||state.mode==='fall')return null;
+ if(!state||airborne(state)||wallMode(state))return null;
  const surface=supportAt(state,platforms(area,size,windows),8);if(!surface)return null;
  const s={...state}, x=clamp(s.x+s.dir*42,surface.min,surface.max);
  beginJump(s,surface,x,now);return s;
 }
 function explore(state,{area,size,windows=[],now=0}){
  const s={...state,landing:state.landing?{...state.landing}:null};
- if(s.mode==='fall'||s.mode==='jump')return null;
+ if(airborne(s)||wallMode(s))return null;
  const choices=platforms(area,size,windows).filter(p=>!p.floor&&p.id!==s.surface&&s.y-p.y<=MAX_JUMP&&p.y-s.y<=MAX_JUMP+100&&Math.abs(clamp(s.x,p.min,p.max)-s.x)<=280);
  choices.sort((a,b)=>Math.hypot(clamp(s.x,a.min,a.max)-s.x,a.y-s.y)-Math.hypot(clamp(s.x,b.min,b.max)-s.x,b.y-s.y));
  const target=choices[0];if(!target)return null;
  beginJump(s,target,clamp(s.x,target.min,target.max),now);
  return s;
 }
-module.exports={hop,explore,limits,confine,displayPosition,platforms,create,step,supportAt,GRAVITY,MAX_JUMP};
+module.exports={startClimb,startChase,startZoom,wallMode,SPECIAL_MODES,hop,explore,limits,confine,displayPosition,platforms,create,step,supportAt,GRAVITY,MAX_JUMP};

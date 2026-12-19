@@ -1,4 +1,4 @@
-# Ninho Pet — v0.2.0
+# Ninho Pet — v0.3.0
 
 Protótipo de um companheiro virtual original que cresce com o usuário. Nome provisório do produto e personagem inicial (Pingo). Arte própria em pixel art, sem assets de terceiros.
 
@@ -97,3 +97,15 @@ Próxima evolução: animações mais elaboradas, vínculo influenciando comport
 - Deitar, cochilos espontâneos, retorno da inatividade, reação à proximidade do cursor e miados sintetizados originais quando sente fome ou falta de atenção. Os miados respeitam um intervalo de três minutos e não tocam enquanto o computador está ocioso ou o pet dorme. Sons, plataformas e descanso espontâneo podem ser desativados.
 - A opção **Mostrar pet na barra de tarefas** reposiciona o companheiro no monitor do cursor. O modo diagnóstico continua disponível.
 - Simulações de movimento e testes de evolução; o leitor de janelas e a integração de escala/transparência ainda devem ser validados no Windows real.
+
+
+## Novidades v0.3.0 — personalidade e novas brincadeiras
+
+- Poses originais: sentar, observar, limpar as patinhas, bocejar, espreguiçar, rolar, espiar, caçar algo imaginário, correr e agarrar-se à borda. As animações de descanso, salto e brincadeira também foram aprimoradas.
+- Escalada: o pet vai até a borda mais próxima do monitor, sobe, faz uma pausa e escorrega de volta ao chão. A altura aumenta conforme a fase de vida. Se estiver sobre uma janela, primeiro desce até o chão. Toda a janela transparente permanece limitada à área útil do monitor.
+- Brincadeira com o cursor: aproxime o mouse devagar, ao lado do pet; ele acompanha o movimento horizontal por alguns segundos mantendo distância de pelo menos 105 DIP ao se aproximar. Durante a perseguição, o pet é totalmente click-through. Movimentos muito rápidos, mudança de monitor ou de altura interrompem a brincadeira. Nunca são simulados cliques ou movimentos do ponteiro real.
+- Corridas de alegria e truques curtos selecionados por personalidade, humor e energia. O comportamento utiliza intervalos aleatórios moderados e evita repetições imediatas.
+- Diário permanente de primeiras descobertas (escalada, exploração, perseguição, corrida e truques). Os eventos autônomos não geram XP artificial.
+- Botões no painel e menu da bandeja: Escalar, Cursor, Truque, Corrida. O modo foco mantém o pet tranquilo e suprime interrupções autônomas; pode ser desligado a qualquer momento.
+- Sem dependências novas, sem captura de conteúdo da tela ou teclado. As posições do cursor são usadas em memória para a brincadeira e não são armazenadas.
+- O motor de física, o diretor de atividades e a renderização foram testados em simulação. Os usos reais de escalada, cursor e click-through devem ser validados no Windows.

@@ -17,6 +17,7 @@
     play: { label: 'Brincar', cooldown: 45000 },
     sleep: { label: 'Descansar', cooldown: 0 }
   };
+  const MEMORY_LABELS={climb:'Primeira escalada',cursor:'Primeira brincadeira com o cursor',zoom:'Primeira corrida de alegria',trick:'Primeiro truque',window:'Primeira exploração de uma janela'};
   const TRAITS = { curious: 'Curioso', calm: 'Tranquilo', affectionate: 'Carinhoso' };
   const clamp = (n, a=0, b=100) => Math.min(b, Math.max(a,n));
   const numeric = (v, fallback) => Number.isFinite(v) ? v : fallback;
@@ -27,7 +28,8 @@
       xp: 0, bond: 0, hunger: 84, energy: 84, joy: 75, trait: Object.hasOwn(TRAITS,trait) ? trait : 'curious',
       sleeping: false, sleepUntil: 0, actions: {pet: 0, feed: 0, play: 0}, 
       counts: { pet: 0, feed: 0, play: 0 }, daysTogether: [], stage: 'baby',
-      settings: { walk: true, alwaysOnTop: true, greet: true, sounds: true, platforms: true, spontaneousRest: true }
+      activities: {climb:0,cursor:0,zoom:0,trick:0,window:0}, memories: [],
+      settings: { walk: true, alwaysOnTop: true, greet: true, sounds: true, platforms: true, spontaneousRest: true, cursorPlay: true, edgeClimb: true, activities: true, focusMode: false }
     };
   }
   function normalize(raw, now = Date.now()) {
@@ -44,6 +46,8 @@
     }
     out.sleeping = r.sleeping === true && out.sleepUntil > out.lastUpdate;
     out.daysTogether = [...new Set(Array.isArray(r.daysTogether) ? r.daysTogether.filter(d=>typeof d==='string' && /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(-365) : [])];
+    for(const k of Object.keys(base.activities))out.activities[k]=clamp(Math.floor(numeric(r.activities?.[k],0)),0,1000000);
+    out.memories=Array.isArray(r.memories)?r.memories.filter(m=>m&&Object.hasOwn(MEMORY_LABELS,m.kind)&&Number.isFinite(m.at)&&m.at>=0&&m.at<=now).filter((m,i,a)=>a.findIndex(x=>x.kind===m.kind)===i).map(m=>({kind:m.kind,at:m.at})).slice(0,12):[];
     out.stage = STAGES.some(s=>s.id===r.stage) ? r.stage : 'baby';
     for (const k of Object.keys(base.settings)) out.settings[k] = typeof r.settings?.[k] === 'boolean' ? r.settings[k] : base.settings[k];
     return out;
@@ -115,6 +119,13 @@
     if(state.joy<=50||now-lastCare>=8*60000)return {kind:'attention',message:'Miau! Quer ficar comigo?'};
     return null;
   }
+  function recordActivity(state,kind,now=Date.now()){
+    const s=tick(state,now);
+    if(!Object.hasOwn(s.activities,kind))return s;
+    s.activities[kind]=Math.min(1000000,s.activities[kind]+1);
+    if(!s.memories.some(m=>m.kind===kind))s.memories.push({kind,at:now});
+    return s;
+  }
   function rename(state,name,now=Date.now()) { return {...tick(state,now),name:cleanName(name)}; }
   function setSetting(state,key,value,now=Date.now()) { const s=tick(state,now); if(Object.hasOwn(s.settings,key)&&typeof value==='boolean') s.settings[key]=value; return s; }
   function summary(state,now=Date.now()) {
@@ -123,5 +134,5 @@
     const progress=next?Math.min(1, age/next.minAge, state.xp/next.minXp):1;
     return { stage, next, age, progress:clamp(progress,0,1), mood:mood(state), ageDays:Math.floor(age/DAY) };
   }
-  return {HOUR,DAY,STAGES,ACTIONS,TRAITS,initial,normalize,tick,stageFor,act,nap,needCue,rename,setSetting,summary,cleanName,mood};
+  return {HOUR,DAY,STAGES,ACTIONS,TRAITS,MEMORY_LABELS,initial,normalize,tick,stageFor,act,nap,needCue,recordActivity,rename,setSetting,summary,cleanName,mood};
 });

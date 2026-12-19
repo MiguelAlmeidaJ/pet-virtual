@@ -42,3 +42,12 @@
 .dragging #desktop-canvas{cursor:grabbing}.bubble{position:absolute;bottom:105px;max-width:175px;text-align:center;pointer-events:none;font-size:11px;line-height:1.3;font-weight:650;background:#fffcf2;border:1px solid #e0bda9;border-radius:12px;padding:7px 9px;box-shadow:0 3px 8px #4a2b291c;opacity:0;transform:translateY(4px);transition:opacity .18s,transform .18s;}
 .bubble.visible{opacity:1;transform:translateY(0)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#pet-surface[data-wall="left"] #desktop-canvas{left:0;transform:none}
+#pet-surface[data-wall="right"] #desktop-canvas{left:auto;right:0;transform:none}
+.hero .activity-status{margin-top:8px;color:#a35f47;font-size:11px;font-weight:650}
+.discovery-stats{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:0}.discovery-stats .mini{padding:10px 8px}.memories{background:#fff;border:1px solid var(--border);border-radius:13px;padding:7px 12px;margin-top:9px}
+.memories p{font-size:11px;color:var(--muted);margin:9px 0;line-height:1.5}
+.memory-row{display:flex;justify-content:space-between;align-items:center;gap:9px;padding:9px 0;font-size:11px;color:var(--ink);font-weight:600}
+.memory-row+.memory-row{border-top:1px solid var(--border)}
+.memory-row small{color:var(--muted);font-size:10px;font-weight:500;white-space:nowrap}
+.extra-actions .action{min-height:64px}
