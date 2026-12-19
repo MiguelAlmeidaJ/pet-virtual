@@ -7,7 +7,7 @@ const POSES={
  peek:{label:'Espiando com curiosidade',duration:3600}
 };
 const LABELS={...Object.fromEntries(Object.entries(POSES).map(([k,v])=>[k,v.label])),
- idle:'Observando você',walk:'Explorando o desktop',zoom:'Correndo de alegria',chase:'Brincando com o cursor',climb:'Escalando o monitor','wall-approach':'Indo escalar','wall-hang':'Observando lá de cima','wall-slide':'Escorregando pela borda',
+ idle:'Observando você',seek:'Indo até seu objeto',drink:'Bebendo água',walk:'Explorando o desktop',zoom:'Correndo de alegria',chase:'Brincando com o cursor',climb:'Escalando o monitor','wall-approach':'Indo escalar','wall-hang':'Observando lá de cima','wall-slide':'Escorregando pela borda',
  jump:'Saltando',fall:'Pulando para baixo',lie:'Deitadinho',sleep:'Dormindo',pet:'Recebendo carinho',feed:'Comendo',play:'Brincando',meow:'Pedindo companhia',wake:'Acordando'};
 function chooseWeighted(options,rng=Math.random){
  const sum=options.reduce((a,x)=>a+x.weight,0);if(!sum)return null;

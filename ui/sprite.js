@@ -14,7 +14,7 @@ function draw(canvas,options={}){
  const wall=options.wall==='left'||options.wall==='right'?options.wall:null;
  const size=stage==='baby' ? .85:stage==='young'?1.02:1.16;
  const sleep=pose==='sleep',lying=sleep||pose==='lie',airborne=pose==='jump'||pose==='fall'||pose==='held';
- const fast=pose==='zoom'||pose==='chase',walk=pose==='walk'||pose==='wall-approach'||fast,play=pose==='play',meow=pose==='meow',feed=pose==='feed',pet=pose==='pet';
+ const fast=pose==='zoom'||pose==='chase',walk=pose==='seek'||pose==='walk'||pose==='wall-approach'||fast,play=pose==='play',meow=pose==='meow',feed=pose==='feed',drink=pose==='drink',pet=pose==='pet';
  const wallPose=pose==='climb'||pose==='wall-hang'||pose==='wall-slide';
  const seated=['sit','groom','peek','yawn'].includes(pose);
  const low=['stretch','pounce','roll'].includes(pose);
@@ -104,10 +104,11 @@ function draw(canvas,options={}){
  shape(body,stage==='baby'?-11:-13,stage==='baby'?-13:-15);
  const offsets=walk?[-2,1,2,-1].map((_,i)=>[-2,1,2,-1][(i+stride)%4]*(fast?1.7:1)):[0,0,0,0];
  (stage==='baby'?[-9,-5,0,4]:[-11,-6,0,4]).forEach((x,i)=>paw(Math.round(x+offsets[i]),-5-(airborne?2:walk&&((i+stride)%2===0)?1:0),airborne));
- const hx=stage==='adult'?-3:-2,hy=stage==='baby'?-23:-26;
- head(hx,hy,pet?'happy':meow?'meow':feed?'feed':'normal');
+ const hx=drink?3:stage==='adult'?-3:-2,hy=drink?-16+Math.round(Math.sin(t/115)):stage==='baby'?-23:-26;
+ head(hx,hy,pet?'happy':meow?'meow':feed||drink?'feed':'normal');
  if(stage==='adult'){rect(-3,-17,2,3,C.shade);rect(-7,-14,2,3,C.shade);rect(2,-17,2,2,C.shade);}
  if(pet)shape(['.pp.pp.','ppppppp','ppppppp','.ppppp.','..ppp..','...p...'],-12,-32-Math.floor((t%700)/175));
+ if(drink){rect(18,-4,2,1,'#9ec6c0');rect(20,-6-Math.floor(t/120)%3,1,2,'#83b6c2');}
  if(feed)shape(['.oooo.','obbbbo','obccbo','.oooo.'],15,-6);
  if(play){
    const yy=-9-Math.floor(Math.abs(Math.sin(t/95))*6);

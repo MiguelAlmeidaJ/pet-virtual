@@ -11,7 +11,7 @@ function say(message,fx){if(fx){effect=fx;effectUntil=performance.now()+1800;}if
 function perform(action){const before=state.stage,result=E.act(state,action,now());state=result.state;say(before!==state.stage?'Eu cresci!':result.message,result.effect);publish();return result;}
 const api={now,get:async()=>state,act:async a=>perform(a),rename:async n=>{state=E.rename(state,n,now());publish();return state;},setting:async(k,v)=>{state=E.setSetting(state,k,v,now());publish();return state;},subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn);}};
 const view=NinhoPanel.mount(document.querySelector('#panel'),api);
- for(const id of ['alwaysOnTop','greet','platforms','spontaneousRest','sounds','cursorPlay','edgeClimb','activities','focusMode']){const input=document.getElementById(id);input.disabled=true;input.parentElement.title='Disponível no aplicativo desktop';}
+ for(const id of ['alwaysOnTop','greet','platforms','spontaneousRest','sounds','cursorPlay','edgeClimb','activities','focusMode','habitat','autoHabitat']){const input=document.getElementById(id);input.disabled=true;input.parentElement.title='Disponível no aplicativo desktop';}
 function setPosition(left,bottom){
  const maxX=Math.max(0,scene.clientWidth-pet.offsetWidth);
  x=Math.max(0,Math.min(maxX,left));pet.style.left=x+'px';pet.style.transform='none';
@@ -30,7 +30,7 @@ document.querySelector('#day').addEventListener('click',()=>{
    const time=start+i*5*E.HOUR;
    state=E.tick(state,time);
    if(state.sleeping)state=E.act(state,'sleep',time).state;
-   for(const a of ['feed','pet','play'])state=E.act(state,a,time,()=>0).state;
+   for(const a of ['feed','drink','pet','play'])state=E.act(state,a,time,()=>0).state;
    state=E.act(state,'sleep',time+60000).state;
  }
  offset+=E.DAY;state=E.tick(state,now());

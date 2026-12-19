@@ -4,7 +4,7 @@
  function say(text){if(!text)return;bubble.textContent=text;bubble.classList.add('visible');clearTimeout(hideTimer);hideTimer=setTimeout(()=>bubble.classList.remove('visible'),2700);}
  const audio=new Audio('../assets/meow.wav');audio.volume=.38;audio.preload='auto';
  function frame(t){
-  const physical=['jump','fall','climb','wall-hang','wall-slide','held','chase','zoom','wall-approach'].includes(motion.pose);
+  const physical=['jump','fall','climb','wall-hang','wall-slide','held','chase','zoom','wall-approach','seek'].includes(motion.pose);
   const pose=physical?motion.pose:pet.sleeping?'sleep':t<effectEnd?effect:motion.pose||(motion.walking?'walk':'idle');
   NinhoSprite.draw(canvas,{stage:pet.stage,pose,wall:motion.wall,direction:motion.direction,time:t,groundAligned:true});
   requestAnimationFrame(frame);

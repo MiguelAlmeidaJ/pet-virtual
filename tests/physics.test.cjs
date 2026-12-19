@@ -89,3 +89,18 @@ test('zoomies stay on the supporting floor',()=>{
  s=P.startZoom(s,{area,size,now:1,rng:()=>.1});assert.equal(s.mode,'zoom');
  for(let i=0;i<100;i++){s=P.step(s,{area,size,now:i*42,dt:.042,rng:()=>.1});assert.ok(s.x>=area.x&&s.x+size.width<=area.x+area.width);assert.equal(s.y,floor);}
 });
+test('pet approaches a food bowl on the floor and stops beside it',()=>{
+ let s=P.create(area,size,P.displayPosition(area,size));s=P.step(s,{area,size,now:0,canWalk:false});
+ const rect={x:-1200,y:floor-60,width:100,height:60},target=P.targetForItem(s,area,size,rect,'food');
+ s=P.goToFloor(s,{area,size,x:target.x,now:1});
+ for(let i=0;i<400;i++)s=P.step(s,{area,size,now:i*42,dt:.042,canWalk:false});
+ assert.ok(Math.abs(s.x-target.x)<1);assert.equal(s.surface,'floor');assert.ok(Math.abs(s.x+size.width/2-(rect.x+rect.width/2))>=30);
+});
+test('pet descends from a window before reaching a bed',()=>{
+ const windows=[{id:'w',x:-850,y:floor-175,width:600,height:450}];
+ let s={...P.create(area,size,{x:-700,y:floor-175}),mode:'idle',surface:'w:0'};
+ const bed={x:-1300,y:floor-72,width:158,height:72},target=P.targetForItem(s,area,size,bed,'bed');
+ s=P.goToFloor(s,{area,size,windows,x:target.x,now:1});assert.equal(s.mode,'jump');
+ for(let i=0;i<500;i++)s=P.step(s,{area,size,windows,now:i*42,dt:.042,canWalk:false});
+ assert.equal(s.surface,'floor');assert.ok(Math.abs(s.x-target.x)<1);
+});

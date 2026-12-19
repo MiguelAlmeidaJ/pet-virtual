@@ -39,7 +39,7 @@ function platforms(area,size,windows=[]){
 }
 function create(area,size,position,now=0){
  const p=confine(position||displayPosition(area,size),area,size);
- return {...p,dir:1,mode:'fall',surface:null,target:null,vy:0,landing:null,wall:null,chase:null,queuedClimb:null,nextAt:now+1000};
+ return {...p,dir:1,mode:'fall',surface:null,target:null,vy:0,landing:null,wall:null,chase:null,queuedClimb:null,queuedSeek:null,nextAt:now+1000};
 }
 function supportAt(s,surfaces,tolerance=5){
  return surfaces.find(p=>Math.abs(p.y-s.y)<=tolerance&&s.x>=p.min-1&&s.x<=p.max+1);
@@ -53,10 +53,10 @@ function beginJump(s,p,x,now){
  s.landing={id:p.id,x,y:p.y,fromX:s.x,fromY:s.y,time:0,duration:clamp(distance/235,.55,1.65),arc:Math.min(100,40+distance*.14)};
  s.target=null;s.nextAt=now;
 }
-const SPECIAL_MODES=['chase','zoom','wall-approach','climb','wall-hang','wall-slide'];
+const SPECIAL_MODES=['seek','chase','zoom','wall-approach','climb','wall-hang','wall-slide'];
 const airborne=s=>s.mode==='jump'||s.mode==='fall';
 const wallMode=s=>['wall-approach','climb','wall-hang','wall-slide'].includes(s.mode);
-function stationary(s,now){s.mode='idle';s.target=null;s.chase=null;s.wall=null;s.queuedClimb=null;s.nextAt=now+2500;return s;}
+function stationary(s,now){s.mode='idle';s.target=null;s.chase=null;s.wall=null;s.queuedClimb=null;s.queuedSeek=null;s.nextAt=now+2500;return s;}
 function startWall(s,area,size,now,side,stage){
  const l=limits(area,size), chosen=side==='left'||side==='right'?side:Math.abs(s.x-l.left)<=Math.abs(l.right-s.x)?'left':'right';
  if(l.floor-l.top<125)return null;
@@ -90,17 +90,42 @@ function startZoom(state,{area,size,windows=[],now=0,rng=Math.random}){
  if(Math.abs(x-s.x)<70){dir=-dir;x=clamp(s.x+dir*300,p.min,p.max);}
  s.mode='zoom';s.dir=dir;s.target=x;s.nextAt=now;return s;
 }
+// Compact props live on the work-area floor. The cat stands beside bowls/toys
+// and centers itself on the bed, respecting its actual native window dimensions.
+function targetForItem(state,area,size,rect,id){
+ const l=limits(area,size),center=rect.x+rect.width/2,half=size.width/2;
+ if(id==='bed')return {x:clamp(center-half,l.left,l.right),y:l.floor,dir:state.dir||1};
+ const offset=id==='ball'?48:52;
+ let side=state.x+half<=center?-1:1;
+ let x=clamp(center+side*offset-half,l.left,l.right);
+ if(Math.abs(x+half-center)<30){side=-side;x=clamp(center+side*offset-half,l.left,l.right);}
+ return {x,y:l.floor,dir:side<0?1:-1};
+}
+function goToFloor(state,{area,size,windows=[],now=0,x}){
+ if(!state||!Number.isFinite(x)||airborne(state)||wallMode(state)||state.mode==='chase')return null;
+ const s={...state,wall:null,chase:null,queuedClimb:null,queuedSeek:null},surfaces=platforms(area,size,windows);
+ const current=supportAt(s,surfaces,10);
+ if(!current)return null;
+ const dest=clamp(x,surfaces[0].min,surfaces[0].max);
+ if(!current.floor){
+   s.queuedSeek={x:dest};
+   beginJump(s,surfaces[0],clamp(s.x,surfaces[0].min,surfaces[0].max),now);
+   return s;
+ }
+ s.mode='seek';s.target=dest;s.dir=dest>=s.x?1:-1;s.nextAt=now;
+ return s;
+}
 function step(state,{area,size,windows=[],dt=.042,now=0,canWalk=true,allowSpecial=true,cursor=null,rng=Math.random}){
  const s={...state,landing:state.landing?{...state.landing}:null,wall:state.wall?{...state.wall}:null,chase:state.chase?{...state.chase}:null};
  const surfaces=platforms(area,size,windows),l=limits(area,size);
  const p=confine(s,area,size);s.x=p.x;s.y=p.y;
  dt=clamp(dt,0,.1);
  if(!allowSpecial){
-   s.queuedClimb=null;
+   s.queuedClimb=null;s.queuedSeek=null;
    if(wallMode(s)){
      if(s.mode==='wall-approach')stationary(s,now);
      else{s.wall=null;s.mode='fall';s.surface=null;s.vy=0;}
-   }else if(s.mode==='chase'||s.mode==='zoom')stationary(s,now);
+   }else if(s.mode==='chase'||s.mode==='zoom'||s.mode==='seek')stationary(s,now);
  }
  if(s.wall&&wallMode(s)){
    const w=s.wall,edge=w.side==='left'?l.left:l.right;
@@ -126,6 +151,10 @@ function step(state,{area,size,windows=[],dt=.042,now=0,canWalk=true,allowSpecia
  if(s.queuedClimb&&s.mode==='idle'&&s.surface==='floor'&&allowSpecial){
    const q=s.queuedClimb,next=startWall(s,area,size,now,q.side,q.stage);
    if(next)return next;s.queuedClimb=null;
+ }
+ if(s.queuedSeek&&s.mode==='idle'&&s.surface==='floor'&&allowSpecial){
+   const q=s.queuedSeek;s.queuedSeek=null;
+   s.mode='seek';s.target=clamp(q.x,l.left,l.right);s.dir=s.target>=s.x?1:-1;
  }
  if(s.mode==='jump'&&s.landing){
    const a=s.landing, target=surfaces.find(p=>p.id===a.id);
@@ -157,6 +186,12 @@ function step(state,{area,size,windows=[],dt=.042,now=0,canWalk=true,allowSpecia
    // Stay well short of the real pointer, and never move toward it if already close.
    const distance=Math.max(0,Math.abs(delta)-105);
    if(distance>0){s.x=clamp(s.x+s.dir*Math.min(132*dt,distance),current.min,current.max);}
+   return {...s,...confine(s,area,size)};
+ }
+ if(s.mode==='seek'&&s.target!==null&&current.floor){
+   const dest=clamp(s.target,current.min,current.max),delta=dest-s.x;
+   if(Math.abs(delta)<=125*dt+1){s.x=dest;stationary(s,now);}
+   else{s.dir=delta>0?1:-1;s.x+=s.dir*125*dt;}
    return {...s,...confine(s,area,size)};
  }
  if(!canWalk){s.mode='idle';s.target=null;s.nextAt=Math.max(s.nextAt,now+1200);return s;}
@@ -201,4 +236,4 @@ function explore(state,{area,size,windows=[],now=0}){
  beginJump(s,target,clamp(s.x,target.min,target.max),now);
  return s;
 }
-module.exports={startClimb,startChase,startZoom,wallMode,SPECIAL_MODES,hop,explore,limits,confine,displayPosition,platforms,create,step,supportAt,GRAVITY,MAX_JUMP};
+module.exports={targetForItem,goToFloor,startClimb,startChase,startZoom,wallMode,SPECIAL_MODES,hop,explore,limits,confine,displayPosition,platforms,create,step,supportAt,GRAVITY,MAX_JUMP};

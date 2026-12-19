@@ -1,4 +1,4 @@
-# Ninho Pet — v0.3.0
+# Ninho Pet — v0.4.0
 
 Protótipo de um companheiro virtual original que cresce com o usuário. Nome provisório do produto e personagem inicial (Pingo). Arte própria em pixel art, sem assets de terceiros.
 
@@ -69,6 +69,8 @@ node scripts/export-demo.cjs Ninho_Pet_Demo.html
 - `core/engine.js`: regras determinísticas de idade, XP, humor, necessidades, cuidado e progressão. Utilizável tanto em Node quanto no navegador.
 - `desktop/main.cjs`: processos, janela transparente, movimento, bandeja, preferências, detecção de inatividade, persistência e IPC.
 - `desktop/preload.cjs`: ponte IPC restrita; isolamento de contexto e sandbox ativos.
+- `desktop/habitat.cjs`: janelas transparentes para os objetos, reposicionamento, menus, animação da bolinha e comunicação restrita.
+- `ui/props.js`: arte original dos objetos.
 - `ui/sprite.js`: renderização Canvas 2D, animações e três estágios de arte original.
 - `ui/panel.js`, `panel.html`: painel de cuidados.
 - `ui/demo.*`: demonstração interativa.
@@ -87,7 +89,7 @@ O arquivo `pet.json` fica no diretório de dados de usuário do Electron (normal
 - Integração de janelas deve ser validada em máquina Windows real: área de trabalho, bandeja, clique/arraste, múltiplos monitores, DPI, reinício, tela cheia.
 - A detecção avançada de aplicativos em tela cheia, acessórios, inicialização automática e atualização automática ainda não foram implementadas.
 
-Próxima evolução: animações mais elaboradas, vínculo influenciando comportamento e reações, diário de memórias, objetos/brinquedos e integração com janelas via APIs nativas do Windows.
+Próximas ideias: novos brinquedos e acessórios, vínculo influenciando comportamento e reações, personalização e interações adicionais com o desktop.
 
 ## Novidades v0.2.0 — um pet que vive no desktop
 
@@ -109,3 +111,15 @@ Próxima evolução: animações mais elaboradas, vínculo influenciando comport
 - Botões no painel e menu da bandeja: Escalar, Cursor, Truque, Corrida. O modo foco mantém o pet tranquilo e suprime interrupções autônomas; pode ser desligado a qualquer momento.
 - Sem dependências novas, sem captura de conteúdo da tela ou teclado. As posições do cursor são usadas em memória para a brincadeira e não são armazenadas.
 - O motor de física, o diretor de atividades e a renderização foram testados em simulação. Os usos reais de escalada, cursor e click-through devem ser validados no Windows.
+
+
+## Novidades v0.4.0 — o cantinho do pet
+
+- Quatro objetos visíveis acima da barra de tarefas: pote de comida (4 porções), pote de água (5 porções), caminha e bolinha de lã. Arraste cada um horizontalmente para organizar o chão. As posições e os estoques são salvos.
+- O pet procura os objetos no monitor em que está, desce de janelas e caminha até eles. Come ou bebe somente ao chegar, dorme na caminha e empurra a bolinha, que rola pelo chão antes de ele ir atrás dela.
+- Novo indicador de hidratação, ação direta **Água** no painel e miado de sede. A ação direta continua disponível mesmo sem os objetos.
+- Em **O cantinho do pet**, clique em **Chamar**, **Encher**, **Ocultar/Mostrar** ou **Organizar objetos**. No desktop, um clique em um pote parcialmente vazio o reabastece; um clique em um objeto pronto chama o pet. O menu de contexto permite escolher as ações explicitamente.
+- O cuidado autônomo usa as necessidades e intervalos de descanso/diversão. Os usos são registrados no diário sem gerar XP automático. Modo foco e caminhadas pausadas interrompem deslocamentos; as preferências permitem ocultar todos os objetos ou desativar o uso espontâneo.
+- Perfis anteriores são migrados automaticamente, mantendo idade, XP, vínculo, descobertas e configurações.
+- Objetos seguem a área útil do monitor; para mover o ambiente para o monitor atual do pet, use **Organizar objetos**. Objetos não são exibidos na demonstração web (que mantém as ações diretas).
+- Sem novas dependências. Simulações automatizadas incluem o processo principal, deslocamento até objetos, estoque, rolagem da bolinha, descanso, arraste/limites, ocultação e uso autônomo. Composição, cliques, pass-through e múltiplos monitores ainda precisam de validação em Windows real.

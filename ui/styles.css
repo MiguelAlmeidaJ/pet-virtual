@@ -51,3 +51,17 @@
 .memory-row+.memory-row{border-top:1px solid var(--border)}
 .memory-row small{color:var(--muted);font-size:10px;font-weight:500;white-space:nowrap}
 .extra-actions .action{min-height:64px}
+
+.care-actions{grid-template-columns:repeat(5,minmax(0,1fr))}
+.habitat-list{background:white;border:1px solid var(--border);border-radius:16px;padding:4px 10px}
+.habitat-row{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:3px 9px;padding:10px 2px}
+.habitat-row+.habitat-row{border-top:1px solid var(--border)}
+.prop-icon{width:52px;height:37px;object-fit:contain;image-rendering:pixelated}
+.habitat-info{display:grid;gap:4px}
+.habitat-info strong{font-size:12px}.habitat-info small{font-size:11px;color:var(--muted)}
+.habitat-controls{grid-column:2;display:flex;flex-wrap:wrap;gap:5px}
+.habitat-controls .small-button{padding:6px 9px}
+.habitat-controls .small-button:last-child{background:#f1ebe6;color:#77666a}
+.small-button:disabled{opacity:.45;cursor:default}
+.habitat-toolbar{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}
+.prop-hidden .prop-icon{opacity:.4}
